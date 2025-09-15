@@ -1,0 +1,64 @@
+# Development override configuration
+# This file is automatically merged with docker-compose.yml when running docker-compose
+# Copy this to docker-compose.override.yml and modify for your development needs
+
+version: '3.8'
+
+services:
+  multi-agent-api:
+    # Development-specific environment variables
+    environment:
+      - APP_ENV=development
+      - LOG_LEVEL=DEBUG
+      - PYTHONUNBUFFERED=1
+
+    # Mount source code for live reloading (if using a development server)
+    volumes:
+      - .:/app:ro
+      - ./logs:/app/logs:rw
+
+    # Override resource limits for development
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+    # Development-specific health check
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/metrics/monitoring')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Development database (optional)
+  # postgres:
+  #   image: postgres:15-alpine
+  #   environment:
+  #     POSTGRES_DB: multiagent_dev
+  #     POSTGRES_USER: devuser
+  #     POSTGRES_PASSWORD: devpass
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   profiles:
+  #     - dev-db
+
+  # Redis for caching (optional)
+  # redis:
+  #   image: redis:7-alpine
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
+  #   profiles:
+  #     - dev-cache
+
+volumes:
+  postgres_data:
+  redis_data:
